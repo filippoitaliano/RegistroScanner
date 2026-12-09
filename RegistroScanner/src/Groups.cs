@@ -85,7 +85,9 @@ namespace RegistroScanner
             // --- Avvio
             D("st-orphan", ASt, 96, "Stato di avvio senza voce di avvio", "Interruttore di Gestione attività di un programma assente.", "Elimina il valore.");
             D("st-installed", ASt, 90, "Stato di avvio di programmi installati", "Il programma c'è ma non è più nella lista di avvio. Il valore si ricrea se lo riattivi.", "Facoltativo.");
-            D("st-run", ASt, 88, "Avvio automatico con file mancante", "Windows tenta di avviare a ogni accesso un file che non esiste più.", "Elimina il valore.");
+            D("st-run", ASt, 88, "Avvio automatico con file mancante", "Windows tenta di avviare a ogni accesso un file che non esiste più. La cartella del programma però c'è ancora: forse è un componente vecchio.", "Elimina il valore se non usi più quel componente.");
+            D("st-run-removed", ASt, 95, "Avvio automatico di programmi rimossi", "Windows tenta di avviare a ogni accesso un file che non esiste più, e del programma non resta una cartella con eseguibili.", "Elimina il valore; elimina anche il suo interruttore di avvio, se elencato.");
+            D("st-paired", ASt, 95, "Stato di avvio di una voce di avvio orfana", "Interruttore di Gestione attività accoppiato a una voce di avvio il cui file non esiste più. Resterebbe orfano dopo aver eliminato quella voce.", "Eliminalo insieme alla voce di avvio con lo stesso nome.");
 
             // --- Shell
             D("sh-overlay", ASh, 85, "Icone di stato con CLSID non registrato", "CLSID non registrati. Gli spazi iniziali nel nome occupano i primi posti del limite di 15 overlay.", "Pulibile se non usi quel programma; tornano con la sua reinstallazione.");

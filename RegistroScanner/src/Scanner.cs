@@ -224,6 +224,7 @@ namespace RegistroScanner
             {
                 r.ProbePath = pr.Value.Target;
                 r.ProbeStatus = pr.Value.Status;
+                if (pr.Value.Status == PathStatus.Missing) r.Origin = MissingRoot(r.ProbePath, SafeDirExists, SafeDirEmpty);
             }
 
             string why2;
@@ -250,6 +251,43 @@ namespace RegistroScanner
             }
             _rows.Add(r);
             return r;
+        }
+
+        /// <summary>
+        /// Cartella da cui proviene un file assente, per raccogliere le tracce di uno stesso programma rimosso:
+        /// la cartella mancante più in alto, oppure la cartella che contiene il file se è rimasta vuota.
+        /// È solo un'etichetta per la ricerca: non giustifica mai un'eliminazione.
+        /// </summary>
+        public static string MissingRoot(string filePath, Func<string, bool> dirExists, Func<string, bool> dirEmpty)
+        {
+            if (string.IsNullOrEmpty(filePath)) return null;
+            string dir;
+            try { dir = Path.GetDirectoryName(filePath); } catch (Exception) { return null; }
+            if (string.IsNullOrEmpty(dir) || IsDriveRoot(dir)) return null;
+            if (dirExists(dir)) return dirEmpty(dir) ? dir : null;
+            string top = dir;
+            while (true)
+            {
+                string up = Path.GetDirectoryName(top);
+                if (string.IsNullOrEmpty(up) || IsDriveRoot(up) || dirExists(up)) break;
+                top = up;
+            }
+            return top;
+        }
+
+        static bool IsDriveRoot(string d)
+        {
+            return d.Length <= 3 && d.Length >= 2 && d[1] == ':';
+        }
+
+        static bool SafeDirExists(string d)
+        {
+            try { return Directory.Exists(d); } catch (Exception) { return true; }
+        }
+
+        static bool SafeDirEmpty(string d)
+        {
+            try { return !Directory.EnumerateFileSystemEntries(d).Any(); } catch (Exception) { return false; }
         }
 
         /// <summary>Registra l'impronta del contenuto; ciò che non è leggibile o è un collegamento non è eliminabile.</summary>
@@ -645,7 +683,27 @@ namespace RegistroScanner
 
         // ------------------------------------------------------------ 2. avvio automatico
 
-        readonly HashSet<string> _runNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // Nomi delle voci Run: vivi (file presente o non verificabile) e orfani (file assente, con la prova).
+        readonly HashSet<string> _runLive = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        readonly Dictionary<string, ProbeResult> _runOrphan = new Dictionary<string, ProbeResult>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Gruppo di un interruttore StartupApproved, o null se va lasciato fuori.
+        /// Un interruttore accoppiato solo a voci Run orfane è orfano anche lui: senza questa regola
+        /// resterebbe nascosto fino a una seconda scansione, dopo l'eliminazione della voce Run.
+        /// </summary>
+        public static string StartupApprovedGroup(bool present, bool onlyOrphanRun, bool installedMatch)
+        {
+            if (onlyOrphanRun) return "st-paired";
+            if (present) return null;
+            return installedMatch ? "st-installed" : "st-orphan";
+        }
+
+        /// <summary>Gruppo di una voce Run orfana: il livello alto solo se il programma non c'è più.</summary>
+        public static string RunGroup(bool programPresent)
+        {
+            return programPresent ? "st-run" : "st-run-removed";
+        }
 
         void ScanAutoruns()
         {
@@ -660,12 +718,13 @@ namespace RegistroScanner
                             foreach (string v in ValNames(k))
                             {
                                 if (string.IsNullOrEmpty(v)) continue;
-                                _runNames.Add(v);
                                 string d = Val(k, v) as string;
-                                if (d == null) continue;
+                                if (d == null) { _runLive.Add(v); continue; }
                                 ProbeResult t = _probe.ProbeCommand(d);
-                                if (MaybeFp(t, hive, p, v, d)) continue;
-                                if (t.IsOrphan) Add("st-run", hive, p, v, ActionKind.DeleteValue, p, v, t.Target, t);
+                                if (MaybeFp(t, hive, p, v, d)) { _runLive.Add(v); continue; }
+                                if (!t.IsOrphan || t.Status != PathStatus.Missing) { _runLive.Add(v); if (!t.IsOrphan) continue; }
+                                else _runOrphan[v] = t;
+                                Add(RunGroup(ProgramPresent(t.Target)), hive, p, v, ActionKind.DeleteValue, p, v, t.Target, t);
                             }
                         }
                     }
@@ -685,11 +744,21 @@ namespace RegistroScanner
                         foreach (string v in ValNames(k))
                         {
                             if (string.IsNullOrEmpty(v)) continue;
-                            bool present = sub == "StartupFolder" ? startupFiles.Contains(v) : _runNames.Contains(v);
-                            if (present) continue;
+                            bool isRun = sub != "StartupFolder";
+                            bool live = isRun && _runLive.Contains(v);
+                            ProbeResult orphanRun;
+                            bool onlyOrphan = isRun && !live && _runOrphan.TryGetValue(v, out orphanRun);
+                            bool present = isRun ? live || onlyOrphan : startupFiles.Contains(v);
+                            string g = StartupApprovedGroup(present, onlyOrphan, !present && _corpus.MatchStrong(v));
+                            if (g == null) continue;
                             byte[] b = Val(k, v) as byte[];
                             string en = (b != null && b.Length > 0 && b[0] % 2 == 0) ? "attivo" : "disattivo";
-                            Add(_corpus.MatchStrong(v) ? "st-installed" : "st-orphan", hive, p, v, ActionKind.DeleteValue, p, v, "stato: " + en);
+                            if (onlyOrphan)
+                            {
+                                ProbeResult t = _runOrphan[v];
+                                Add(g, hive, p, v, ActionKind.DeleteValue, p, v, t.Target + " (stato: " + en + ")", t);
+                            }
+                            else Add(g, hive, p, v, ActionKind.DeleteValue, p, v, "stato: " + en);
                         }
                     }
                 }
@@ -910,6 +979,18 @@ namespace RegistroScanner
         static readonly HashSet<string> ClassSkip = new HashSet<string>(new[] { "CLSID", "Interface", "TypeLib", "Installer", "AppID", "WOW6432Node", "Local Settings", "Record", "Licenses", "MIME", "Media Type", "PackagedCom", "ActivatableClasses", "Extensions" }, StringComparer.OrdinalIgnoreCase);
         static readonly Regex VsClass = new Regex(@"^VisualStudio\.[^.]+\.([0-9a-f]{8})$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+        static readonly Regex DiscordRpc = new Regex(@"^discord-[0-9]{6,}$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        /// <summary>
+        /// Regola pubblica di piattaforma: i protocolli "discord-&lt;id applicazione&gt;" li registra il gioco
+        /// o il launcher che usa Discord Rich Presence, non Discord. Il nome non indica il programma proprietario.
+        /// </summary>
+        public static string ProtocolNote(string className)
+        {
+            if (string.IsNullOrEmpty(className) || !DiscordRpc.IsMatch(className)) return null;
+            return "È un collegamento Rich Presence di Discord registrato dal programma indicato nel comando, non da Discord: eliminarlo non tocca Discord.";
+        }
+
         string ProgIdGroup(string n, ProbeResult t)
         {
             if (n.StartsWith("VisualStudio.", StringComparison.OrdinalIgnoreCase)) return "pr-vs";
@@ -954,7 +1035,7 @@ namespace RegistroScanner
                         else
                         {
                             string g = live > 0 ? "pr-partial" : ProgIdGroup(n, f.Value);
-                            Add(g, hive, f.Key, null, ActionKind.DeleteKey, classPath, n, string.Join(" ; ", dead.Select(x => x.Value.Target).Distinct()), f.Value);
+                            Add(g, hive, f.Key, null, ActionKind.DeleteKey, classPath, n, string.Join(" ; ", dead.Select(x => x.Value.Target).Distinct()), f.Value, ProtocolNote(n));
                         }
                     }
                 }

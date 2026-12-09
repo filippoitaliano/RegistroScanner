@@ -22,7 +22,7 @@ Nessun pacchetto NuGet e nessun accesso alla rete.
 | Comando | Effetto |
 |---|---|
 | `RegistroScanner.exe` | Apre l'interfaccia. Non avvia la scansione da sola. |
-| `--scan-csv <file> [--summary <file>]` | Scansione in sola lettura: CSV di tutte le righe e riepilogo per livello e gruppo. Il CSV ha in più le colonne `Eliminabile` e `Destinazione`. |
+| `--scan-csv <file> [--summary <file>]` | Scansione in sola lettura: CSV di tutte le righe e riepilogo per livello e gruppo. Il CSV ha in più le colonne `Eliminabile`, `Destinazione` e `Cartella rimossa`. |
 | `--selftest <file>` | Autotest, scrive righe PASS/FAIL. Scrive nel registro solo in `HKCU\Software\__RegistroScannerSelfTest` e la rimuove alla fine. Esegue anche una scansione in sola lettura. |
 | `--ui-smoke <cartella>` | Prova l'interfaccia senza clic: scansione, filtri, ordinamento, selezione, riepilogo e schermate PNG. Non chiama il motore di eliminazione. |
 
@@ -60,5 +60,12 @@ Non c'è console: gli esiti sono nei file e nel codice di uscita. `0` indica suc
 10. **Selezione:** i comandi agiscono solo su righe visibili ed eliminabili. Le righe "Meglio lasciare" entrano in massa solo con il filtro Livello su quel livello.
 11. **Livelli non eliminabili:** "Non toccare" e "Falso positivo" non sono mai eliminabili.
 12. **Testi:** tutta l'interfaccia è in italiano. Etichetta del livello e testo "Come procedere" devono essere coerenti.
+13. **Nessun dato della macchina in git (regola ferrea):** nessun file versionato può contenere dati che identificano o espongono la macchina o chi la usa. Vale per codice, autotest, documentazione e messaggi di commit. Sono esclusi:
+    - nomi utente, nomi del computer, email e SID;
+    - percorsi personali come `C:\Users\<nome>`;
+    - elenchi di programmi installati;
+    - output di scansioni, inventari, backup `.reg`, log, report e schermate.
+
+    I dati raccolti per prove ed esperimenti restano fuori dal repository. Prima di ogni commit si controlla `git diff --cached`, messaggio compreso. Se si trova uno di questi dati, il commit non si fa finché non è stato rimosso.
 
 Il file `.reg` non conserva ACL, nome di classe e volatilità delle chiavi.

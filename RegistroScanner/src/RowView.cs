@@ -29,7 +29,7 @@ namespace RegistroScanner
             if (Area != null) q = q.Where(r => r.Area == Area);
             if (Group != null) q = q.Where(r => r.Group == Group);
             if (t.Length > 0)
-                q = q.Where(r => Has(r.KeyPath, t) || Has(r.KeyLabel, t) || Has(r.Item, t) || Has(r.Detail, t) || Has(r.Group, t) || Has(r.ValueName, t));
+                q = q.Where(r => Has(r.KeyPath, t) || Has(r.KeyLabel, t) || Has(r.Item, t) || Has(r.Detail, t) || Has(r.Group, t) || Has(r.ValueName, t) || Has(r.Origin, t));
             Visible = q.ToList();
             Sort();
         }
@@ -162,7 +162,7 @@ namespace RegistroScanner
             using (var w = new StreamWriter(path, false, new UTF8Encoding(true)))
             {
                 var hdr = new List<string>(GridHeaders) { "Motivo", "Come procedere" };
-                if (extended) { hdr.Add("Eliminabile"); hdr.Add("Destinazione"); }
+                if (extended) { hdr.Add("Eliminabile"); hdr.Add("Destinazione"); hdr.Add("Cartella rimossa"); }
                 w.WriteLine(string.Join(sep, hdr.Select(h => Cell(h, sep))));
                 foreach (Row r in rows)
                 {
@@ -172,7 +172,7 @@ namespace RegistroScanner
                         r.Confidence.HasValue ? r.Confidence.Value.ToString(CultureInfo.InvariantCulture) : "",
                         r.Tier, r.Area, r.Group, r.KeyLabel, r.Item, r.Detail, r.ActionText, r.Status, r.Reason, r.How
                     };
-                    if (extended) { c.Add(r.Deletable ? "Sì" : "No"); c.Add(r.TargetText); }
+                    if (extended) { c.Add(r.Deletable ? "Sì" : "No"); c.Add(r.TargetText); c.Add(r.Origin ?? ""); }
                     w.WriteLine(string.Join(sep, c.Select(x => Cell(x, sep))));
                 }
             }

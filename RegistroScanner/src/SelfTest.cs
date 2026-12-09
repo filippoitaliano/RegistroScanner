@@ -514,6 +514,38 @@ namespace RegistroScanner
             t.Check("P3: istanze VS illeggibili limitano a 60", Scanner.CapForReadErrors("ve-vs", 0, 1) == 60 && Scanner.CapForReadErrors("pr-ext-vs", 0, 1) == 60);
             t.Check("P3: senza errori nessun limite", Scanner.CapForReadErrors("un-steam", 0, 0) == null);
 
+            // R1: interruttori di avvio accoppiati a voci Run orfane
+            t.Check("R1: interruttore di Run orfana segnalato", Scanner.StartupApprovedGroup(true, true, true) == "st-paired");
+            t.Check("R1: interruttore di Run viva ignorato", Scanner.StartupApprovedGroup(true, false, false) == null);
+            t.Check("R1: interruttore senza Run, programma presente", Scanner.StartupApprovedGroup(false, false, true) == "st-installed");
+            t.Check("R1: interruttore senza Run, programma assente", Scanner.StartupApprovedGroup(false, false, false) == "st-orphan");
+            t.Check("R1: interruttore accoppiato eliminabile", Groups.Get("st-paired").Conf >= 90 && Groups.Get("st-paired").RegistryDeletable);
+
+            // R2: livello della Run orfana secondo la presenza del programma
+            t.Check("R2: programma rimosso -> Pulibile", Scanner.RunGroup(false) == "st-run-removed" && Tiers.Of(Groups.Get("st-run-removed").Conf) == Tiers.Pulibile);
+            t.Check("R2: programma presente -> Probabilmente pulibile", Scanner.RunGroup(true) == "st-run" && Tiers.Of(Groups.Get("st-run").Conf) == Tiers.Probabile);
+
+            // R3: protocolli Rich Presence
+            t.Check("R3: discord-<id> riconosciuto", Scanner.ProtocolNote("discord-1234567890123") != null);
+            t.Check("R3: discord senza id non riconosciuto", Scanner.ProtocolNote("discord") == null && Scanner.ProtocolNote("discord-abc") == null);
+            t.Check("R3: altro protocollo senza nota", Scanner.ProtocolNote("contoso-123456789") == null);
+
+            // R4: cartella rimossa come etichetta di ricerca
+            var dirs = new HashSet<string>(new[] { @"C:\", @"C:\Contoso Games", @"C:\Program Files", @"C:\Program Files\Fabrikam" }, StringComparer.OrdinalIgnoreCase);
+            var empty = new HashSet<string>(new[] { @"C:\Program Files\Fabrikam" }, StringComparer.OrdinalIgnoreCase);
+            Func<string, bool> ex = d => dirs.Contains(d), em = d => empty.Contains(d);
+            t.Check("R4: cartella mancante più in alto", Scanner.MissingRoot(@"C:\Contoso Games\Client\bin\app.exe", ex, em) == @"C:\Contoso Games\Client", Scanner.MissingRoot(@"C:\Contoso Games\Client\bin\app.exe", ex, em));
+            t.Check("R4: cartella rimasta vuota", Scanner.MissingRoot(@"C:\Program Files\Fabrikam\uninstall.exe", ex, em) == @"C:\Program Files\Fabrikam");
+            t.Check("R4: cartella esistente non vuota -> nessuna", Scanner.MissingRoot(@"C:\Program Files\app.exe", ex, em) == null);
+            t.Check("R4: mai la radice dell'unità", Scanner.MissingRoot(@"C:\app.exe", ex, em) == null && Scanner.MissingRoot(@"D:\Contoso\app.exe", d => false, em) == @"D:\Contoso");
+            var ov = new RowView();
+            Row withOrigin = R(1, "G", Tiers.Pulibile, true), noOrigin = R(2, "G", Tiers.Pulibile, true);
+            withOrigin.Origin = @"C:\Contoso Games\Client";
+            ov.All = new List<Row> { withOrigin, noOrigin };
+            ov.Text = @"C:\Contoso Games\Client";
+            ov.Apply();
+            t.Check("R4: la ricerca trova la cartella rimossa", ov.Visible.Count == 1 && ov.Visible[0] == withOrigin);
+
             // C15
             t.Check("C15: tr-regappx e ms-shared al 65", Groups.Get("tr-regappx").Conf == 65 && Groups.Get("ms-shared").Conf == 65);
             var v = new RowView();

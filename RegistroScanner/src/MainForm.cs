@@ -216,6 +216,7 @@ namespace RegistroScanner
             menu.Items.Add("Deseleziona visibili", null, (s, e) => Bulk(_view.DeselectVisible));
             menu.Items.Add("Inverti visibili", null, (s, e) => Bulk(_view.InvertVisible));
             menu.Items.Add("Seleziona gruppo", null, (s, e) => SelectCurrentGroup());
+            menu.Items.Add("Mostra le tracce della stessa cartella rimossa", null, (s, e) => ShowSameOrigin());
             _grid.ContextMenuStrip = menu;
         }
 
@@ -380,6 +381,23 @@ namespace RegistroScanner
             Report(_view.SelectGroupVisible(r.Group));
         }
 
+        /// <summary>Filtra sulla cartella rimossa della riga corrente: le tracce di un programma finiscono in gruppi diversi.</summary>
+        void ShowSameOrigin()
+        {
+            FlushPendingFilter();
+            Row r = CurrentRow();
+            if (r == null) { SetMsg("Nessuna riga corrente."); return; }
+            if (string.IsNullOrEmpty(r.Origin)) { SetMsg("Questa riga non è legata a una cartella rimossa."); return; }
+            _suppressFilter = true;
+            _txtSearch.Text = r.Origin;
+            _cmbTier.SelectedIndex = 0;
+            _cmbArea.SelectedIndex = 0;
+            _cmbGroup.SelectedIndex = 0;
+            _suppressFilter = false;
+            ApplyFilters();
+            SetMsg("Tracce di " + r.Origin + ": controlla le righe, poi usa \"Seleziona visibili\".");
+        }
+
         Row CurrentRow()
         {
             if (_grid.CurrentCell == null) return null;
@@ -406,6 +424,7 @@ namespace RegistroScanner
             if (r.Deletable) text += "\r\nDestinazione dell'eliminazione: " + r.TargetText;
             else text += "\r\nNon eliminabile da qui.";
             if (!string.IsNullOrEmpty(r.ProbePath)) text += "\r\nPercorso assente: " + r.ProbePath;
+            if (!string.IsNullOrEmpty(r.Origin)) text += "\r\nCartella rimossa: " + r.Origin + " (clic destro > Mostra le tracce della stessa cartella rimossa)";
             if (!string.IsNullOrEmpty(r.Detail)) text += "\r\nDettaglio: " + r.Detail;
             _details.Text = text;
         }

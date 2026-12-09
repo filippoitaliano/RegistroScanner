@@ -57,6 +57,7 @@ namespace RegistroScanner
         public string How = "";
         public string ProbePath;          // percorso la cui assenza ha giustificato la voce
         public PathStatus? ProbeStatus;   // esito della verifica al momento della scansione
+        public string Origin;             // cartella rimossa da cui viene la voce: solo etichetta per cercare, mai prova
         public string ContentHash;        // hash del contenuto serializzato al momento della scansione
         public string GuardRejection;     // motivo per cui una voce candidata non è eliminabile
         public string Status = "Da valutare";
