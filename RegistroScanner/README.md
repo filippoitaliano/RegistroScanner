@@ -46,6 +46,14 @@ Non c'è console: gli esiti sono nei file e nel codice di uscita. `0` indica suc
 | `MainForm.cs`, `Dialogs.cs` | Interfaccia e dialoghi |
 | `SelfTest.cs` | Autotest |
 
+## Skill per Claude Code
+
+In `.claude/skills/` ci sono due skill che usano RegistroScanner:
+- `disinstallazione-profonda`: rimozione completa di un programma, dall'inventario iniziale alla pulizia dei residui;
+- `pulizia-residui`: inventario delle cartelle e delle voci di registro di programmi non più installati, con pulizia guidata.
+
+I dati che producono restano fuori dal repository (regola 13).
+
 ## Regole di sicurezza per le modifiche
 
 1. **Prove:** mai eliminare voci reali. Le prove di scrittura vanno solo in `--selftest` e solo nella chiave sandbox, che deve risultare rimossa alla fine. Non serve l'elevazione.

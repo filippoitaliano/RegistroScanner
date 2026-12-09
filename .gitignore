@@ -16,5 +16,6 @@ obj/
 .vs/
 
 # Strumenti e sistema
-.claude/
+.claude/*
+!.claude/skills/
 Thumbs.db
