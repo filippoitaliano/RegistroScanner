@@ -38,7 +38,11 @@ Procedi un passo alla volta e aspetta che l'utente confermi ogni passo.
    - per ultimi i servizi, i driver e gli anti-cheat. Sono quelli che spesso chiedono il riavvio.
    Si usa Impostazioni → App → App installate, oppure l'`UninstallString` dell'inventario. Non cancellare cartelle di programmi ancora installati: si rompe il programma di disinstallazione.
 3. Se un programma non compare in Impostazioni ma ha ancora servizi o driver, controlla con l'inventario che cosa resta prima di decidere.
-4. **Riavvio.** Serve se sono stati rimossi driver o servizi in modalità kernel, se il disinstallatore lo chiede, o se una cartella resta bloccata. Nel dubbio, riavviare.
+4. **Riavvio.** Serve se sono stati rimossi driver o servizi in modalità kernel, se il disinstallatore lo chiede, o se un processo o una cartella restano bloccati. Succede spesso con le app dello Store disinstallate mentre erano in esecuzione. Nel dubbio, riavviare.
+
+Varianti utili:
+- **Tenere il programma e togliere solo dati, modelli o configurazioni:** l'inventario serve a separare la cartella del programma dalle altre. Solo le altre vanno nel Cestino.
+- **Aggiornare invece di rimuovere:** `winget list --id <id>` mostra se c'è una versione nuova, `winget upgrade --id <id> --exact` la installa. Se dopo l'installazione l'installer avvia il programma, chiudilo e controlla che l'avvio automatico non sia cambiato.
 
 ## 4. Verifica
 
@@ -56,8 +60,8 @@ Procedi un passo alla volta e aspetta che l'utente confermi ogni passo.
    - Rifai la scansione con RegistroScanner da riga di comando.
    - Esegui `registro-incrocio.ps1`: `-Percorsi` è il log del Cestino; `-Termini` sono i nomi distintivi del pattern (uno per voce, senza regex).
    - Confronta con `scan-prima.csv`: le righe nuove nei gruppi "programmi disinstallati" e "regole di giochi e app rimossi" sono quasi sempre di questo programma.
-   - Proponi l'elenco all'utente e, dopo la conferma, elimina come descritto nella skill `pulizia-residui`.
-3. **Chiavi rimaste fuori.** Alcune chiavi trovate dall'inventario potrebbero non comparire in RegistroScanner, per esempio chiavi Software di un produttore che ha ancora altri programmi installati. Non cancellarle a mano: segnalale all'utente con il motivo.
+   - Proponi l'elenco all'utente e, dopo la conferma, elimina come descritto nella skill `pulizia-residui`. Come termine di ricerca va bene spesso un nome distintivo del programma, ma controllalo prima nel CSV.
+3. **Chiavi rimaste fuori.** Alcune chiavi trovate dall'inventario potrebbero non comparire in RegistroScanner, oppure comparire come "Non toccare". Se appartengono a un produttore che ha ancora altri programmi installati, lasciale e spiega il motivo. Se sono davvero orfane, segui "Voci che l'app non elimina" nella skill `pulizia-residui`.
 
 ## 6. Chiusura
 

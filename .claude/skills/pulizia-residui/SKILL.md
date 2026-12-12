@@ -77,14 +77,13 @@ Scrivi il report anche in `inventario-residui.md` nella cartella di lavoro. Chie
 
 ## Eliminazione con RegistroScanner
 
-Il registro si pulisce sempre dall'interfaccia di RegistroScanner, che fa backup, riverifica e log. Non si usa mai `reg delete` né PowerShell.
+Il registro si pulisce di norma dall'interfaccia di RegistroScanner, che fa backup, riverifica e log.
 
-- **Elevazione e controllo.** Un'app aperta come amministratore non si può controllare da computer use: Windows lo impedisce (UIPI). Quindi:
-  - le voci **HKCU** le elimini tu con l'app aperta normalmente;
-  - le voci **HKLM** le elimina l'utente con l'app aperta come amministratore, seguendo l'elenco di ricerche che gli dai.
-  Senza amministratore l'app esclude da sola le voci HKLM.
-- **Selezione per ricerche.** `ricerche.txt` elenca i termini da scrivere in *Cerca*. Ognuno riporta le righe visibili attese e il totale progressivo. *Seleziona visibili* spunta solo le righe eliminabili, e le spunte restano quando cambi ricerca. Dopo ogni ricerca confronta *Selezionate* nella barra di stato con il totale atteso; se non torna, fermati e guarda le righe.
-- **Prima di Elimina svuota Cerca.** Le righe selezionate ma nascoste dal filtro non vengono eliminate. A filtro vuoto la barra deve mostrare esattamente il totale atteso.
-- **Riepilogo.** *Elimina…* apre "Conferma eliminazione" con conteggio, gruppi, destinazioni e percorso del backup. Mostralo all'utente e chiedi conferma.
-- **Pulsante finale.** Il pulsante di default è *Annulla*. Se il clic su *Elimina N voci* non arriva in background, chiedi all'utente di premerlo lui.
-- **Verifica.** Il log `backup-<data>.txt` in `Documenti\RegistroScanner` termina con `Eliminate: N  In parte  Saltate  Errori  Regole firewall in attesa`. Rifai la scansione da riga di comando e controlla che le righe eliminate non ci siano più.
+- **Chi agisce.** Un'app aperta come amministratore non si può controllare da computer use (UIPI). Il modo più semplice è quasi sempre **una sola passata dell'utente con l'app aperta come amministratore**, guidata da ricerche e conteggi che gli prepari tu. Puoi agire tu solo con l'app aperta normalmente: vale solo per HKCU, perché senza amministratore l'app esclude le voci HKLM. In background alcuni comandi non arrivano, per esempio la spunta di una singola riga, il filtro Livello o il pulsante finale della conferma: quei passi li fa l'utente.
+- **Ricerche.** *Seleziona visibili* spunta solo le righe eliminabili visibili, e le spunte restano quando cambi ricerca. Prima di dare un termine, controlla nel CSV che trovi proprio le righe attese: la ricerca guarda il testo così com'è scritto, quindi un percorso può essere tutto attaccato e un eseguibile può avere i trattini bassi. `ricerche.txt` di `registro-incrocio.ps1` fa questo controllo per te. Dopo ogni ricerca confronta *Selezionate* con il totale atteso.
+- **Righe "Meglio lasciare".** Vengono spuntate in blocco solo con il filtro Livello impostato su quel livello.
+- **Conteggi diversi.** Da amministratore l'app legge più cose, quindi trova spesso qualche riga in più (tipicamente AppCompat). Se le righe in più sono poche e chiaramente dello stesso programma, dillo all'utente e procedi. Altrimenti fagli usare *Esporta CSV* senza perdere le spunte, confronta il file con la tua scansione e poi decidi.
+- **Prima di Elimina svuota Cerca.** Le righe selezionate ma nascoste dal filtro non vengono eliminate.
+- **Conferma.** *Elimina…* mostra conteggio, gruppi e percorso del backup. Il pulsante di default è *Annulla*, quindi il pulsante finale va premuto con il mouse.
+- **Verifica.** Il log `backup-<data>.txt` in `Documenti\RegistroScanner` termina con `Eliminate: N  In parte  Saltate  Errori  Regole firewall in attesa`. Rifai la scansione e controlla che le righe non ci siano più.
+- **Voci che l'app non elimina.** Sono le righe "Non toccare" o le chiavi che la scansione non mostra. Se hai verificato che sono orfane e l'utente le vuole togliere esplicitamente, la riserva è `reg export` seguito da `reg delete`, con il backup nella cartella di lavoro. Per HKLM dai all'utente un comando da lanciare in PowerShell come amministratore. Le cache interne di Windows per le app dello Store (`AppModel\StateRepository`) restano dove sono: le gestisce Windows.
