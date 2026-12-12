@@ -11,7 +11,7 @@ Script usati:
 - `.claude/skills/disinstallazione-profonda/scripts/inventario-app.ps1 -Pattern <regex> -Out <file>`: inventario in sola lettura di processi, servizi, driver, voci di disinstallazione, Appx, attività pianificate, avvio automatico, chiavi Software, protocolli, regole firewall, cartelle (aree note, radici delle unità, librerie Steam) e collegamenti.
 - Gli script della skill `pulizia-residui`: `cestino.ps1` e `registro-incrocio.ps1`. Per l'eliminazione dal registro segui la sezione "Eliminazione con RegistroScanner" di `.claude/skills/pulizia-residui/SKILL.md`.
 
-Regole: sola lettura finché l'utente non conferma; file solo nel Cestino; registro solo con RegistroScanner e backup; output in una cartella di lavoro sul Desktop, mai nel repository (regola 13 del README). Non serve PC Manager o un altro ottimizzatore.
+Regole: sola lettura finché l'utente non conferma; file solo nel Cestino; registro solo con RegistroScanner e backup, con scansioni e verifiche lanciate da `run_in_terminal` (vedi "Registro vero e copia dell'app" nella skill `pulizia-residui`): le chiavi HKCU dell'inventario vanno ricontrollate da lì prima di dichiararle presenti o sparite; output in una cartella di lavoro sul Desktop, mai nel repository (regola 13 del README). Non serve PC Manager o un altro ottimizzatore.
 
 ## 1. Capire cosa va rimosso
 
@@ -23,7 +23,7 @@ Regole: sola lettura finché l'utente non conferma; file solo nel Cestino; regis
 ## 2. Inventario prima
 
 1. Esegui `inventario-app.ps1 -Pattern <regex> -Out <cartella>\inventario-prima.txt`.
-2. Esegui anche la scansione del registro: `RegistroScanner.exe --scan-csv <cartella>\scan-prima.csv --summary <cartella>\scan-prima.txt`.
+2. Esegui anche la scansione del registro da `run_in_terminal`: `RegistroScanner.exe --scan-csv <cartella>\scan-prima.csv --summary <cartella>\scan-prima.txt`.
 3. Presenta all'utente cosa hai trovato, per sezione: processi attivi, servizi e driver con il loro avvio, voci di disinstallazione con `UninstallString`, cartelle con dimensione, chiavi, regole firewall.
 4. Elimina i falsi positivi del pattern: righe che appartengono ad altri programmi. Se serve, restringi il pattern e riesegui.
 
@@ -57,7 +57,7 @@ Varianti utili:
 
 1. **Cartelle.** Elenca le cartelle rimaste dell'inventario, con dimensione e contenuto. Segnala quelle che possono contenere dati che l'utente vuole tenere. Dopo la conferma, spostale nel Cestino con `cestino.ps1`. Quelle con codice 120 le elimina l'utente come amministratore.
 2. **Registro.**
-   - Rifai la scansione con RegistroScanner da riga di comando.
+   - Rifai la scansione con RegistroScanner da riga di comando, lanciata da `run_in_terminal`.
    - Esegui `registro-incrocio.ps1`: `-Percorsi` è il log del Cestino; `-Termini` sono i nomi distintivi del pattern (uno per voce, senza regex).
    - Confronta con `scan-prima.csv`: le righe nuove nei gruppi "programmi disinstallati" e "regole di giochi e app rimossi" sono quasi sempre di questo programma.
    - Proponi l'elenco all'utente e, dopo la conferma, elimina come descritto nella skill `pulizia-residui`. Come termine di ricerca va bene spesso un nome distintivo del programma, ma controllalo prima nel CSV.

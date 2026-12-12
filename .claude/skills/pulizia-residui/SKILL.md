@@ -17,6 +17,8 @@ Script di questa skill (in `.claude/skills/pulizia-residui/scripts/`, PowerShell
 
 RegistroScanner: `RegistroScanner.exe` nella radice del repository (si compila con `RegistroScanner\build.cmd`). Da riga di comando: `RegistroScanner.exe --scan-csv <file> --summary <file>`, in sola lettura.
 
+**Registro vero e copia dell'app.** Se la sessione gira nell'app desktop di Claude, i processi che avvia dalla sua shell vedono una copia privata di `HKCU`, e le loro modifiche restano lì. Per questo ogni scansione e ogni verifica del registro passa da `run_in_terminal`, che gira fuori dall'app, con una riga letterale come `Start-Process <repo>\RegistroScanner.exe -ArgumentList '--scan-csv <cartella>\scan.csv --summary <cartella>\sum.txt' -Wait`. Le modifiche al registro le fanno l'utente con RegistroScanner aperto da lui, oppure `reg` lanciato da `run_in_terminal`. Gli script `.ps1` restano nella shell della sessione: leggono file e cartelle, che sono quelli veri.
+
 ## Regole che valgono sempre
 
 - **Sola lettura finché l'utente non conferma.** Prima si mostra l'elenco, poi si agisce solo su ciò che ha approvato.
@@ -60,7 +62,7 @@ Scrivi il report anche in `inventario-residui.md` nella cartella di lavoro. Chie
 
 ## 4. Registro
 
-1. Esegui `RegistroScanner.exe --scan-csv <cartella>\scan.csv --summary <cartella>\sum.txt`, senza elevazione.
+1. Esegui la scansione da `run_in_terminal`, senza elevazione, come descritto in "Registro vero e copia dell'app".
 2. Esegui `registro-incrocio.ps1` con:
    - `-Percorsi`: il log del Cestino, che contiene le righe `CESTINO`;
    - `-Termini`: nomi distintivi dei programmi rimossi (nome del programma, produttore, eseguibile). Evita termini generici o troppo corti.
@@ -79,11 +81,11 @@ Scrivi il report anche in `inventario-residui.md` nella cartella di lavoro. Chie
 
 Il registro si pulisce di norma dall'interfaccia di RegistroScanner, che fa backup, riverifica e log.
 
-- **Chi agisce.** Un'app aperta come amministratore non si può controllare da computer use (UIPI). Il modo più semplice è quasi sempre **una sola passata dell'utente con l'app aperta come amministratore**, guidata da ricerche e conteggi che gli prepari tu. Puoi agire tu solo con l'app aperta normalmente: vale solo per HKCU, perché senza amministratore l'app esclude le voci HKLM. In background alcuni comandi non arrivano, per esempio la spunta di una singola riga, il filtro Livello o il pulsante finale della conferma: quei passi li fa l'utente.
+- **Chi agisce.** L'app la apre sempre l'utente, così lavora sul registro vero. Il modo più semplice è quasi sempre **una sola passata dell'utente con l'app aperta come amministratore**, guidata da ricerche e conteggi che gli prepari tu: un'app elevata non si può controllare da computer use (UIPI). Con l'app aperta dall'utente senza amministratore puoi agire tu da computer use, solo per HKCU. In background alcuni comandi non arrivano, per esempio la spunta di una singola riga, il filtro Livello o il pulsante finale della conferma: quei passi li fa l'utente.
 - **Ricerche.** *Seleziona visibili* spunta solo le righe eliminabili visibili, e le spunte restano quando cambi ricerca. Prima di dare un termine, controlla nel CSV che trovi proprio le righe attese: la ricerca guarda il testo così com'è scritto, quindi un percorso può essere tutto attaccato e un eseguibile può avere i trattini bassi. `ricerche.txt` di `registro-incrocio.ps1` fa questo controllo per te. Dopo ogni ricerca confronta *Selezionate* con il totale atteso.
 - **Righe "Meglio lasciare".** Vengono spuntate in blocco solo con il filtro Livello impostato su quel livello.
 - **Conteggi diversi.** Da amministratore l'app legge più cose, quindi trova spesso qualche riga in più (tipicamente AppCompat). Se le righe in più sono poche e chiaramente dello stesso programma, dillo all'utente e procedi. Altrimenti fagli usare *Esporta CSV* senza perdere le spunte, confronta il file con la tua scansione e poi decidi.
 - **Prima di Elimina svuota Cerca.** Le righe selezionate ma nascoste dal filtro non vengono eliminate.
 - **Conferma.** *Elimina…* mostra conteggio, gruppi e percorso del backup. Il pulsante di default è *Annulla*, quindi il pulsante finale va premuto con il mouse.
-- **Verifica.** Il log `backup-<data>.txt` in `Documenti\RegistroScanner` termina con `Eliminate: N  In parte  Saltate  Errori  Regole firewall in attesa`. Rifai la scansione e controlla che le righe non ci siano più.
-- **Voci che l'app non elimina.** Sono le righe "Non toccare" o le chiavi che la scansione non mostra. Se hai verificato che sono orfane e l'utente le vuole togliere esplicitamente, la riserva è `reg export` seguito da `reg delete`, con il backup nella cartella di lavoro. Per HKLM dai all'utente un comando da lanciare in PowerShell come amministratore. Le cache interne di Windows per le app dello Store (`AppModel\StateRepository`) restano dove sono: le gestisce Windows.
+- **Verifica.** Il log `backup-<data>.txt` in `Documenti\RegistroScanner` termina con `Eliminate: N  In parte  Saltate  Errori  Regole firewall in attesa`. Rifai la scansione da `run_in_terminal` e controlla che le righe non ci siano più; per una chiave singola basta `Test-Path` lanciato da lì.
+- **Voci che l'app non elimina.** Sono le righe "Non toccare" o le chiavi che la scansione non mostra. Se hai verificato che sono orfane e l'utente le vuole togliere esplicitamente, la riserva è `reg export` seguito da `reg delete`, lanciati da `run_in_terminal` con il backup nella cartella di lavoro. Per HKLM dai all'utente un comando da lanciare in PowerShell come amministratore. Le cache interne di Windows per le app dello Store (`AppModel\StateRepository`) restano dove sono: le gestisce Windows.
